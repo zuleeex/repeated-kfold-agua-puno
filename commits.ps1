@@ -1,0 +1,10 @@
+# Ejecutar en PowerShell dentro de la carpeta del proyecto (git init ya hecho).
+git add README.md .gitignore requirements.txt; git commit -m "1. Definicion del problema y README"
+git add datos/hogares_limpios.csv; git commit -m "2. Datos ENDES 2025 limpios"
+git add comun.py; git commit -m "3. Funciones comunes y Pipeline"
+git add 01_datos_puno.py resultados/tabla1_puno.csv; git commit -m "4. Datos de Puno y variable objetivo"
+git add 02_un_kfold_es_suerte.py figuras/01_kfold_simple_semillas.png resultados/tabla2_kfold_simple.csv resultados/kfold_simple_100_semillas.csv; git commit -m "5. K-Fold simple con 100 semillas"
+git add 03_repeated_kfold.py figuras/02_repeated_boxplot.png resultados/tabla3_repeated_kfold.csv resultados/auc_50_evaluaciones.csv; git commit -m "6. Repeated K-Fold 5x10"
+git add 04_cuantas_repeticiones.py figuras/03_cuantas_repeticiones.png resultados/tabla4_repeticiones.csv; git commit -m "7. Cuantas repeticiones hacen falta"
+git add 05_comparar_modelos.py figuras/04_diferencias.png resultados/tabla5_comparacion.csv; git commit -m "8. Comparacion de modelos con correccion de Nadeau y Bengio"
+git add .; git commit -m "9. Interpretacion final y limitaciones"
