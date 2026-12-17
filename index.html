@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repeated K-Fold con datos de agua en Puno (ENDES 2025)</title>
+<meta name="claude:search" content="Informe web en español de un trabajo de Ciencia de Datos: compara K-Fold simple y Repeated K-Fold para evaluar modelos de clasificación con 746 hogares de Puno. Secciones con datos, método, gráficos, tablas, conclusiones y limitaciones. Estilo de informe técnico limpio en azul y naranja.">
+<style>
+:root{--az:#2a78d6;--na:#eb6834;--gr:#898781;--tx:#1c2430;--mu:#5b6573;--bg:#f6f8fb;--card:#fff;--bd:#e3e8ef;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg)}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+h2{font-size:1.9rem}h3{font-size:1.15rem}
+a{color:var(--az)}
+.wrap{max-width:980px;margin:0 auto;padding:0 22px}
+section{padding:56px 0 8px}
+.kick{color:var(--na);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:22px;margin:18px 0}
+.lead{font-size:1.15rem;color:var(--mu)}
+.hl{background:#fff4ee;border-left:4px solid var(--na);padding:14px 18px;border-radius:0 10px 10px 0;margin:18px 0}
+.hl.az{background:#eef5fd;border-left-color:var(--az)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:10px;padding-bottom:10px;white-space:nowrap}
+nav a{text-decoration:none;color:var(--mu);font-size:.88rem;font-weight:600;padding:6px 12px;border-radius:999px}
+nav a:hover{background:#eef5fd;color:var(--az)}
+.hero{background:linear-gradient(135deg,#12315c 0%,#2a78d6 100%);color:#fff;padding:72px 0 64px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);max-width:18em}
+.hero p{max-width:40em;color:#dbe8fb;font-size:1.15rem}
+.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:26px;font-size:.95rem;color:#c5d9f7}
+.meta b{color:#fff;display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:34px}
+.stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:14px 16px}
+.stat strong{display:block;font-size:2rem;line-height:1.1}
+.stat span{font-size:.88rem;color:#dbe8fb}
+</style>
+<nav><div class="wrap">
+<a href="#pregunta">Pregunta</a><a href="#datos">Datos</a><a href="#metodo">Método</a>
+<a href="#paso1">1 · Un K-Fold</a><a href="#paso2">2 · Repeated</a><a href="#paso3">3 · Repeticiones</a>
+<a href="#paso4">4 · Comparar</a><a href="#conclusiones">Conclusiones</a><a href="#limites">Limitaciones</a><a href="#reproducir">Reproducir</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+<div class="kick" style="color:#ffb899">Ciencia de Datos 2026-II · Subtema: Repeated K-Fold</div>
+<h1>¿Qué tan confiable es evaluar un modelo con un solo K-Fold?</h1>
+<p>Un experimento con 746 hogares de Puno (ENDES 2025) para mostrar por qué repetir la validación cruzada da una medida más estable y honesta del desempeño.</p>
+<div class="meta">
+<div><b>Autora</b>Zulema Yasmile Luque Cornejo (cód. 227665)</div>
+<div><b>Docente</b>Fred Torres Cruz</div>
+<div><b>Universidad</b>UNA Puno</div>
+</div>
+<div class="stats">
+<div class="stat"><strong>746</strong><span>hogares de Puno</span></div>
+<div class="stat"><strong>47,9 %</strong><span>sin agua para beber todo el día</span></div>
+<div class="stat"><strong>50</strong><span>evaluaciones por modelo (5×10)</span></div>
+<div class="stat"><strong>p = 0,565</strong><span>RF vs árbol, con corrección</span></div>
+</div>
+</div></header>
+
+<main class="wrap">
+
+<style>.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:700px){.two{grid-template-columns:1fr}}</style>
+<section id="pregunta">
+<div class="kick">El problema</div>
+<h2>Pocos datos, mucha incertidumbre</h2>
+<p class="lead">En la muestra ENDES 2025, Puno aporta solo 746 hogares. Con tan pocos datos, el resultado de una validación cruzada depende mucho de cómo se barajan y reparten los hogares.</p>
+<div class="two">
+<div class="card"><h3>Pregunta 1</h3>Si cambio la semilla del K-Fold, ¿cambia la conclusión sobre mi modelo?</div>
+<div class="card"><h3>Pregunta 2</h3>¿Qué aporta repetir el K-Fold, cuántas repeticiones hacen falta y cómo comparo modelos sin engañarme?</div>
+</div>
+</section>
+
+<style>
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:.95rem}
+.bar i{display:block;height:20px;border-radius:5px;background:var(--az)}
+.bar .t{background:#e8edf4;border-radius:5px}
+.bar b{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:left}
+th{background:#eef3fa;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+.tw{overflow-x:auto}
+td.ok{color:#1f8a4c;font-weight:700}td.no{color:var(--na);font-weight:700}
+@media(max-width:560px){.bar{grid-template-columns:110px 1fr 56px}}
+</style>
+<section id="datos">
+<div class="kick">Los datos</div>
+<h2>ENDES 2025, hogares de Puno</h2>
+<p>Módulos RECH0 y RECH23 del INEI, ya limpios en <code>datos/hogares_limpios.csv</code>. La variable a predecir es <code>sin_agua</code>: el hogar <b>no</b> tiene agua para beber todo el día.</p>
+<div class="two">
+<div class="card"><h3>Variables predictoras</h3>
+<table><tr><th>Código</th><th>Qué es</th></tr>
+<tr><td>HV201</td><td>Fuente de agua</td></tr>
+<tr><td>HV025</td><td>Área (urbano / rural)</td></tr>
+<tr><td>HV270</td><td>Índice de riqueza</td></tr>
+<tr><td>HV040</td><td>Altitud</td></tr>
+<tr><td>HV009</td><td>Personas en el hogar</td></tr></table></div>
+<div class="card"><h3>% de hogares sin agua todo el día</h3>
+<table><tr><th>Grupo</th><th>Hogares</th><th>Sin agua</th></tr>
+<tr><td>Puno</td><td>746</td><td>47,9 %</td></tr>
+<tr><td>Urbano</td><td>360</td><td>77,5 %</td></tr>
+<tr><td>Rural</td><td>386</td><td>20,2 %</td></tr></table>
+<p style="color:var(--mu);font-size:.85rem;margin:10px 0 0">Tabla 1. En total 357 hogares sin agua.</p></div>
+</div>
+<div class="card"><h3>Por quintil de riqueza (HV270; 1 = más bajo)</h3>
+<div class="bars" id="riqueza"></div>
+<p style="color:var(--mu);font-size:.85rem;margin:12px 0 0">Cálculo descriptivo propio sobre los 746 hogares, sin ponderar. En Puno la falta de agua se concentra en hogares urbanos, que a su vez son los de mayor riqueza.</p></div>
+</section>
+
+<style>
+.fold{display:flex;gap:3px;margin:6px 0}
+.fold span{flex:1;height:26px;border-radius:4px;background:#dbe6f6}
+.fold span.v{background:var(--na)}
+.rep{font-size:.8rem;color:var(--mu);margin-top:10px}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.pipe span{background:#eef5fd;border:1px solid #cfe0f7;border-radius:8px;padding:6px 12px;font-size:.92rem}
+.pipe em{color:var(--gr);font-style:normal}
+</style>
+<section id="metodo">
+<div class="kick">El método</div>
+<h2>K-Fold, y K-Fold repetido</h2>
+<div class="two">
+<div class="card"><h3>K-Fold simple</h3>
+<p>Se divide el conjunto en 5 partes. Cada parte valida una vez (naranja) y las otras 4 entrenan. Resultan 5 puntajes, pero <b>un solo reparto</b>.</p>
+<div id="kf1"></div></div>
+<div class="card"><h3>Repeated K-Fold</h3>
+<p>Se repite todo el proceso 10 veces, barajando distinto cada vez: 5 × 10 = <b>50 evaluaciones</b> por modelo.</p>
+<div id="kfr"></div></div>
+</div>
+<div class="card"><h3>Modelos y cuidado con la fuga de información</h3>
+<p>Se comparan tres modelos. Cada uno va dentro de un <code>Pipeline</code>, de modo que el preprocesamiento se ajusta solo con los datos de entrenamiento de cada pliegue.</p>
+<div class="pipe"><span>One-Hot (HV201, HV025, HV270)</span><em>+</em><span>Estandarizar (HV040, HV009)</span><em>→</em><span>Modelo</span></div>
+<ul>
+<li><b>Regresión logística</b> (<code>max_iter=1000</code>)</li>
+<li><b>Árbol de decisión</b> (profundidad 4, mínimo 10 hogares por hoja)</li>
+<li><b>Random Forest</b> (100 árboles, mínimo 5 hogares por hoja)</li>
+</ul>
+<p>Métrica: <b>AUC</b> con validación estratificada. HV024 no se usa porque en Puno es constante.</p></div>
+</section>
+
+<style>
+.fig{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:14px;margin:18px 0;text-align:center}
+.fig img{max-width:100%;height:auto;display:block;margin:0 auto}
+.fig figcaption{color:var(--mu);font-size:.88rem;margin-top:8px}
+.cap{color:var(--mu);font-size:.85rem;margin:6px 0 0}
+</style>
+<section id="paso1">
+<div class="kick">Paso 1</div>
+<h2>Un solo K-Fold es cuestión de suerte</h2>
+<p>Se corrió el mismo K-Fold de 5 pliegues con 100 semillas distintas, como si fueran 100 investigadores barajando los datos a su manera.</p>
+<figure class="fig"><img src="figuras/01_kfold_simple_semillas.png" alt="AUC de 100 semillas de K-Fold simple por modelo"><figcaption>Cada punto es una semilla; la línea naranja es el promedio.</figcaption></figure>
+<div class="card tw"><table>
+<tr><th>Modelo</th><th>AUC medio</th><th>Desv.</th><th>Mín</th><th>Máx</th></tr>
+<tr><td>Regresión logística</td><td>0,810</td><td>0,003</td><td>0,801</td><td>0,816</td></tr>
+<tr><td>Árbol de decisión</td><td>0,885</td><td>0,004</td><td>0,873</td><td>0,893</td></tr>
+<tr><td>Random Forest</td><td>0,891</td><td>0,004</td><td>0,881</td><td>0,897</td></tr></table>
+<p class="cap">Tabla 2. Cada fila resume 100 corridas de K-Fold con 5 pliegues.</p></div>
+<div class="hl">Solo cambiando la semilla, el AUC del árbol va de 0,873 a 0,893. Quien reporte un único K-Fold puede publicar cualquiera de esos números.</div>
+</section>
+
+<section id="paso2">
+<div class="kick">Paso 2</div>
+<h2>Repeated K-Fold: 50 evaluaciones por modelo</h2>
+<p>Con 5 pliegues × 10 repeticiones se obtiene una distribución completa del AUC en lugar de un solo número.</p>
+<figure class="fig"><img src="figuras/02_repeated_boxplot.png" alt="Boxplot del AUC en 50 evaluaciones por modelo"><figcaption>Distribución del AUC en cada pliegue (50 por modelo).</figcaption></figure>
+<div class="card tw"><table>
+<tr><th>Modelo</th><th>AUC medio</th><th>Desv. entre pliegues</th><th>Error estándar</th><th>Mín</th><th>Máx</th></tr>
+<tr><td>Regresión logística</td><td>0,812</td><td>0,031</td><td>0,004</td><td>0,746</td><td>0,880</td></tr>
+<tr><td>Árbol de decisión</td><td>0,884</td><td>0,028</td><td>0,004</td><td>0,828</td><td>0,938</td></tr>
+<tr><td>Random Forest</td><td>0,889</td><td>0,029</td><td>0,004</td><td>0,809</td><td>0,948</td></tr></table>
+<p class="cap">Tabla 3. Repeated K-Fold (5 × 10).</p></div>
+<div class="hl az">Un pliegue suelto puede dar desde 0,75 hasta 0,95 de AUC. El promedio de 50 pliegues resume esa variación en una cifra mucho más firme.</div>
+</section>
+
+<section id="paso3">
+<div class="kick">Paso 3</div>
+<h2>¿Cuántas repeticiones hacen falta?</h2>
+<p>Se hicieron 30 corridas independientes de hasta 10 repeticiones (con regresión logística) y se miró cuánto se parecen entre sí a medida que se acumulan repeticiones.</p>
+<figure class="fig"><img src="figuras/03_cuantas_repeticiones.png" alt="AUC medio acumulado según el número de repeticiones, 30 corridas"><figcaption>Líneas grises: cada corrida. Naranja: promedio de las 30.</figcaption></figure>
+<div class="card tw"><table>
+<tr><th>Repeticiones</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+<tr><td>Desv. entre corridas</td><td>0,0033</td><td>0,0023</td><td>0,0018</td><td>0,0017</td><td>0,0014</td><td>0,0015</td><td>0,0013</td><td>0,0012</td><td>0,0011</td><td>0,0011</td></tr>
+<tr><td>AUC medio</td><td>0,8092</td><td>0,8101</td><td>0,8103</td><td>0,8101</td><td>0,8100</td><td>0,8101</td><td>0,8099</td><td>0,8100</td><td>0,8100</td><td>0,8101</td></tr></table>
+<p class="cap">Tabla 4.</p></div>
+<div class="hl az">La media casi no se mueve, pero su incertidumbre baja de 0,0033 a 0,0011. Las ganancias más grandes llegan en las primeras repeticiones y después se aplanan.</div>
+</section>
+
+<section id="paso4">
+<div class="kick">Paso 4</div>
+<h2>¿Un modelo es realmente mejor que otro?</h2>
+<p>Los 50 pliegues comparten datos de entrenamiento, así que no son independientes. Una prueba t común trata los 50 como independientes y se confía de más. La corrección de <b>Nadeau y Bengio</b> ajusta la varianza.</p>
+<div class="card"><h3>La corrección</h3>
+<p style="font-size:1.05rem;margin:4px 0">Varianza ingenua = s² / n &nbsp;→&nbsp; corregida = s² · (1/n + n<sub>val</sub>/n<sub>ent</sub>)</p>
+<p style="color:var(--mu);margin:0">Aquí n = 50, n<sub>ent</sub> = 4 partes, n<sub>val</sub> = 1 parte: el factor pasa de 1/50 a 1/50 + 1/4, unas 13,5 veces más varianza.</p></div>
+<figure class="fig"><img src="figuras/04_diferencias.png" alt="Histograma de diferencias de AUC entre Random Forest y regresión logística"><figcaption>Random Forest menos regresión logística, por pliegue. La línea naranja marca 0.</figcaption></figure>
+<div class="card tw"><table>
+<tr><th>Comparación</th><th>Dif. AUC</th><th>p ingenuo</th><th>p corregido</th><th>Gana en % pliegues</th></tr>
+<tr><td>Random Forest − Reg. logística</td><td>0,0773</td><td>&lt; 0,001</td><td class="ok">&lt; 0,001</td><td>100 %</td></tr>
+<tr><td>Random Forest − Árbol</td><td>0,0048</td><td>0,038</td><td class="no">0,565</td><td>64 %</td></tr>
+<tr><td>Reg. logística − Árbol</td><td>−0,0725</td><td>&lt; 0,001</td><td class="ok">&lt; 0,001</td><td>0 %</td></tr></table>
+<p class="cap">Tabla 5. Diferencias emparejadas en los 50 pliegues.</p></div>
+<div class="hl">Random Forest contra árbol: la prueba ingenua dice «significativo» (p = 0,038), la corregida dice que no hay evidencia (p = 0,565). Sin la corrección se habría declarado un ganador que los datos no sostienen.</div>
+</section>
+
+<style>
+.concl{counter-reset:c;display:grid;gap:12px;padding:0;list-style:none}
+.concl li{counter-increment:c;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:16px 18px 16px 60px;position:relative}
+.concl li::before{content:counter(c);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--az);color:#fff;font-weight:700;display:grid;place-items:center}
+</style>
+<section id="conclusiones">
+<div class="kick">Cierre</div>
+<h2>Conclusiones</h2>
+<ol class="concl">
+<li><b>Un K-Fold no basta con pocos datos.</b> Cambiar la semilla mueve el AUC dos centésimas, y un pliegue aislado va de 0,75 a 0,95.</li>
+<li><b>Repeated K-Fold da una medida más estable.</b> Con 50 evaluaciones, Random Forest (0,889) y árbol (0,884) superan a la regresión logística (0,812).</li>
+<li><b>Con 10 repeticiones alcanza.</b> La dispersión entre corridas baja de 0,0033 a 0,0011.</li>
+<li><b>Hay que corregir al comparar.</b> Random Forest y árbol no se distinguen (p corregido = 0,565), aunque la prueba ingenua sugiera lo contrario.</li>
+</ol>
+</section>
+
+<section id="limites">
+<div class="kick">Alcance</div>
+<h2>Limitaciones</h2>
+<div class="card"><ul style="margin:0;padding-left:20px">
+<li><b>Hogares vecinos mezclados.</b> La validación estratificada reparte hogares del mismo conglomerado entre entrenamiento y validación; con validación agrupada las cifras serían menos optimistas.</li>
+<li><b>Un solo año</b> de encuesta (ENDES 2025).</li>
+<li><b>Sin ponderación muestral:</b> los resultados describen la muestra, no la población de Puno.</li>
+</ul></div>
+</section>
+
+<style>
+pre{background:#0f1a2b;color:#e6edf7;border-radius:12px;padding:18px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+p code,li code,td code{background:#eaf0f8;padding:1px 6px;border-radius:5px}
+</style>
+<section id="reproducir" style="padding-bottom:64px">
+<div class="kick">Código</div>
+<h2>Cómo reproducirlo</h2>
+<pre><code>git clone https://github.com/zuleeex/repeated-kfold-agua-puno.git
+cd repeated-kfold-agua-puno
+py -m pip install -r requirements.txt
+py 01_datos_puno.py            # datos y variable objetivo
+py 02_un_kfold_es_suerte.py    # 100 semillas
+py 03_repeated_kfold.py        # 5 x 10 = 50 evaluaciones
+py 04_cuantas_repeticiones.py  # 30 corridas
+py 05_comparar_modelos.py      # Nadeau y Bengio</code></pre>
+<p>Los gráficos quedan en <code>figuras/</code> y las tablas en <code>resultados/</code>.</p>
+</section>
+
+</main>
+<footer style="background:#12315c;color:#c5d9f7;padding:26px 0;font-size:.9rem"><div class="wrap">Zulema Yasmile Luque Cornejo · Ciencia de Datos 2026-II · UNA Puno · Datos: ENDES 2025, INEI</div></footer>
+
+<script>
+// Quintiles de riqueza (cálculo descriptivo sobre datos/hogares_limpios.csv, Puno)
+var q=[[1,365,23],[2,172,58],[3,134,79],[4,59,90],[5,16,94]];
+document.getElementById('riqueza').innerHTML=q.map(function(r){
+  return '<div class="bar"><span>Quintil '+r[0]+' <small style="color:#5b6573">(n='+r[1]+')</small></span><div class="t"><i style="width:'+r[2]+'%"></i></div><b>'+r[2]+' %</b></div>';
+}).join('');
+// Esquemas de K-Fold
+function fila(v){var s='<div class="fold">';for(var i=0;i<5;i++)s+='<span class="'+(i===v?'v':'')+'"></span>';return s+'</div>';}
+var a='';for(var i=0;i<5;i++)a+=fila(i);
+document.getElementById('kf1').innerHTML='<div class="rep">Repetición única</div>'+a;
+var b='';[0,1,2].forEach(function(r){b+='<div class="rep">Repetición '+(r+1)+'</div>'+fila(r*2%5)+fila((r*2+1)%5)+fila((r*2+3)%5);});
+document.getElementById('kfr').innerHTML=b+'<div class="rep">… hasta 10 repeticiones, cada una con otro barajado</div>';
+</script>
+</body>
+</html>
