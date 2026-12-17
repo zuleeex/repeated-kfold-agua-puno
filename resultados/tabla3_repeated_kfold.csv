@@ -1,0 +1,4 @@
+,AUC medio,Desv. entre pliegues,Error estándar,Mín,Máx
+Regresión logística,0.812,0.031,0.004,0.746,0.88
+Árbol de decisión,0.884,0.028,0.004,0.828,0.938
+Random Forest,0.889,0.029,0.004,0.809,0.948
