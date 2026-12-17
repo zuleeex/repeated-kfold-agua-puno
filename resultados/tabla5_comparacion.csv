@@ -1,0 +1,4 @@
+comparación,diferencia AUC,p ingenuo,p corregido,gana en % de pliegues
+Random Forest - Regresión logística,0.0773,0.0,0.0,100.0
+Random Forest - Árbol de decisión,0.0048,0.0383,0.565,64.0
+Regresión logística - Árbol de decisión,-0.0725,0.0,0.0,0.0
